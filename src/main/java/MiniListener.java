@@ -1,4 +1,4 @@
-// Generated from C:/Users/Chris/IdeaProjects/Compilers/src/main/antlr4/Mini.g4 by ANTLR 4.13.2
+// Generated from C:/Users/Chris/IdeaProjects/RebuildCompiler/src/main/antlr4/Mini.g4 by ANTLR 4.13.2
 
    /* package declaration here */
 

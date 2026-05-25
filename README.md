@@ -1,1 +1,6 @@
-[![Open in Visual Studio Code](https://classroom.github.com/assets/open-in-vscode-2e0aaae1b6195c2367325f4f02e2d04e9abb55f0b24a779b69b11b9e10269abc.svg)](https://classroom.github.com/online_ide?assignment_repo_id=23348432&assignment_repo_type=AssignmentRepo)
+For M2:  
+After specifying a .mini file in the configurations, you can then run MiniCompiler.java to create CFGOutput.ll.  
+Then, using this new file, you can then run the following command to compile the program using clang:  
+&emsp;clang CFGOutput.ll src\main\resources\mini_runtime.c -o target\mixed.exe  
+At which point, you can then run the executable from the root directory using:  
+&emsp;./target/mixed.exe

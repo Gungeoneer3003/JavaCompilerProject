@@ -21,4 +21,24 @@ public class Function
       this.locals = locals;
       this.body = body;
    }
+
+   public String naming() {
+      return this.name;
+   }
+
+   public Type getRetType() {
+      return this.retType;
+   }
+
+   public List<Declaration> gatherParams() {
+      return this.params;
+   }
+
+   public List<Declaration> gatherLocals() {
+      return this.locals;
+   }
+
+   public Statement gatherBody() {
+      return this.body;
+   }
 }

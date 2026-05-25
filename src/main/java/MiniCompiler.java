@@ -1,11 +1,23 @@
-import java.util.Hashtable;
-import ast.TypeDeclaration;
+import ast.Declaration;
+import ast.ScopeList;
+import ast.Type;
+import llvm.CFG;
 import org.antlr.v4.runtime.*;
 import org.antlr.v4.runtime.tree.*;
 
-import java.util.List;
+import java.io.*;
+import javax.json.JsonValue;
 
-//import javax.json.JsonValue;
+import java.util.HashMap;
+
+//Added libraries for pretty print of json
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+import javax.json.*;
+import javax.json.stream.JsonGenerator;
 
 public class MiniCompiler
 {
@@ -26,9 +38,32 @@ public class MiniCompiler
             and the next phase of the compiler can read the JSON to build
             a language-specific AST representation.
          */
-//         MiniToJsonVisitor jsonVisitor = new MiniToJsonVisitor();
-//         JsonValue json = jsonVisitor.visit(tree);
-//         System.out.println(json);
+         MiniToJsonVisitor jsonVisitor = new MiniToJsonVisitor();
+         JsonValue json = jsonVisitor.visit(tree);
+         System.out.println(json);
+
+         /*
+         Make a pretty json
+         */
+         Map<String, Object> config =
+                 Map.of(JsonGenerator.PRETTY_PRINTING, true);
+
+         JsonWriterFactory writerFactory = Json.createWriterFactory(config);
+
+         StringWriter sw = new StringWriter();
+         try (JsonWriter jw = writerFactory.createWriter(sw)) {
+            jw.write(json);
+         }
+
+         try {
+            Files.writeString(
+                    Path.of("pretty.json"),
+                    sw.toString(),
+                    StandardCharsets.UTF_8
+            );
+         } catch (IOException e) {
+            e.printStackTrace();
+         }
 
          /*
             This visitor will build an object representation of the AST
@@ -37,21 +72,20 @@ public class MiniCompiler
          MiniToAstProgramVisitor programVisitor =
             new MiniToAstProgramVisitor();
          ast.Program program = programVisitor.visit(tree);
-         System.out.println("Hello world!");
+         System.out.println("Hello World!");
+
+         //Set up hash tables and do a check
+         ScopeList symbolTable = new ScopeList();
+         HashMap<String, HashMap<String, Type>> structTable = new HashMap<>();
+
+         program.check(symbolTable, structTable);
 
 
-         //Start here
-         /*
-         In each program there are
-         1. types
-         2. declarations
-         2. functions
-          */
+         //Begin on creating a CFG and LLVM instructions
+         CFG prog = new CFG(program, symbolTable, structTable);
 
-         //Check the semantics on each part of program
-
-
-         //Check the functions
+         //It should then print it to a new file
+         prog.printOutput("CFGOutput.ll");
       }
    }
 
@@ -99,12 +133,11 @@ public class MiniCompiler
          }
          return new MiniLexer(input);
       }
-      catch (java.io.IOException e)
+      catch (IOException e)
       {
          System.err.println("file not found: " + _inputFile);
          System.exit(1);
          return null;
       }
    }
-
 }
