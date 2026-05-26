@@ -17,14 +17,17 @@ public class TC {
     public HashMap<String, StructType> lst;
     public HashMap<String, Type> vt;
     public Type rt;
+    public boolean ur;
 
     public TC(ScopeList sl, HashMap<String, HashMap<String, Type>> st,
-              HashMap<String, List<Type>> fs) {
+              HashMap<String, List<Type>> fs, boolean ur) {
         this.sl = sl;
         this.st = st;
         this.fs = fs;
         this.ss = new HashMap<>();
         this.lst = new HashMap<>();
         this.vt = new HashMap<>();
+        this.ur = ur;
+
     }
 }

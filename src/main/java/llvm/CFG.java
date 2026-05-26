@@ -38,13 +38,15 @@ public class CFG {
     //Keep source order when printing functions
     List<Function> funcOrder = new ArrayList<>();
     TC tc;
+    Boolean useReg = false;
+
 
     public CFG(Program p) {
-        this(p, new ScopeList(), new HashMap<>());
-    }
+        this(p, new ScopeList(), new HashMap<>(), false); }
 
-    public CFG(Program p, ScopeList sl, HashMap<String, HashMap<String, Type>> st) {
-        this.tc = new TC(sl, st, buildFS(p));
+    public CFG(Program p, ScopeList sl, HashMap<String, HashMap<String, Type>> st, Boolean useReg) {
+        this.useReg = useReg;
+        this.tc = new TC(sl, st, buildFS(p), useReg);
 
         for(TypeDeclaration td : p.gatherTypes()) {
             StructType t = td.translate();
@@ -97,7 +99,7 @@ public class CFG {
         }
 
         for(Function f : p.gatherFuncs()) {
-            TC ftc = new TC(sl, st, this.tc.fs);
+            TC ftc = new TC(sl, st, this.tc.fs, useReg);
             ftc.lst.putAll(this.tc.lst);
             ftc.vt.putAll(this.tc.vt);
             ftc.ss.putAll(this.tc.ss);

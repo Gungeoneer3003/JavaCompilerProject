@@ -80,22 +80,34 @@ public class MiniCompiler
 
          program.check(symbolTable, structTable);
 
-
          //Begin on creating a CFG and LLVM instructions
-         CFG prog = new CFG(program, symbolTable, structTable);
-
+         //M3: Now check what mode it is and build that
+         CFG prog;
+         if(useReg) {
+            System.out.println("Yay we're using registers!");
+            prog = new CFG(program, symbolTable, structTable, useReg);
+         }
+         else {
+            System.out.println("I'm gonna use the stack...");
+            prog = new CFG(program, symbolTable, structTable, useReg);
+         }
          //It should then print it to a new file
          prog.printOutput("CFGOutput.ll");
       }
    }
 
    private static String _inputFile = null;
+   private static Boolean useReg = false;
 
    private static void parseParameters(String [] args)
    {
       for (int i = 0; i < args.length; i++)
       {
-         if (args[i].charAt(0) == '-')
+         if (args[i].equals("-stack"))
+            useReg = false;
+         else if (args[i].equals("-register"))
+            useReg = true;
+         else if (args[i].charAt(0) == '-')
          {
             System.err.println("unexpected option: " + args[i]);
             System.exit(1);
