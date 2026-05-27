@@ -1,7 +1,7 @@
 param(
     #Allow choosing stack or register
     [ValidateSet('stack', 'register')]
-    [string] $Backend = 'stack',
+    [string] $Backend = 'register',
 
     # Also test each benchmark's input.longer file when present.
     [switch] $IncludeLonger,

@@ -1,0 +1,20 @@
+fun main() int {
+    int x;
+    int i;
+
+    x = 0;
+    i = 0;
+
+    while (i < 3) {
+        if (i == 1) {
+            x = 7;
+        } else {
+            x = x + 1;
+        }
+
+        i = i + 1;
+    }
+
+    print x;
+    return 0;
+}
