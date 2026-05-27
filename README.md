@@ -7,5 +7,8 @@ At which point, you can then run the executable from the root directory using:
 
 
 For M3:  
-AI Usage: The AI Codex was used to make a test script for which to run the benchmarks quickly and efficiently.  
-The test script has been named testScript.ps1
+AI Usage: The AI Codex was used to make a test script for which to run the benchmarks quickly and efficiently. The test script has been named testScript.ps1 and testOne.ps1.
+I also used AI to make a plan for myself in this milestone.  
+You can use these test scripts using the following commands:  
+&emsp;./testOne.ps1 < "<abolute path of .mini file>"  
+&emsp;./testScript.ps1
