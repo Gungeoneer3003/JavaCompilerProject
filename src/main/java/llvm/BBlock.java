@@ -1,11 +1,7 @@
 package llvm;
 
 
-import llvm.instruction.Instruction;
-import llvm.instruction.CondBrInstruction;
-import llvm.instruction.RetInstruction;
-import llvm.instruction.VoidRetInstruction;
-import llvm.instruction.brInstruction;
+import llvm.instruction.*;
 import llvm.operand.Operand;
 import llvm.operand.RegisterOperand;
 
@@ -123,8 +119,76 @@ public class BBlock {
         this.cv.put(name, val);
     }
 
-    public RegisterOperand readVar(String name){
-        return (RegisterOperand)(this.cv.get(name));
+    //Note: still need to add loops and check if sealed
+    public Operand readVar(String name){
+        Operand var = this.cv.get(name);
+
+        if(var != null)
+            return var;
+
+        if(this.Preds.size() == 1) {
+            Operand inheritance = this.Preds.get(0).readVar(name);
+            this.cv.put(name, inheritance);
+            return inheritance;
+        }
+
+        //Handle phi instructions
+        if(this.Preds.size() > 1) {
+            List<Operand> inc = new ArrayList<>(); //Incoming variables
+
+            //Get every definition for the desired var
+            for(BBlock pred : this.Preds)
+                inc.add(pred.readVar(name));
+
+            //Get the first to check uniqueness
+            Operand firstVal = inc.get(0);
+            boolean similar = true;
+
+            for(Operand op : inc) {
+                //Short circuit operator to check
+                if (op == null || !op.toString().equals(firstVal.toString())) {
+                    similar = false; //There was one that was not the same as the first
+                    break;
+                }
+            }
+
+            if (similar) {
+                this.cv.put(name, firstVal);
+                return firstVal;
+            }
+
+            //The phi is not trivial at this point, so more work is necessary
+            //There has to be a phi instruction
+            RegisterOperand res = new RegisterOperand();
+            res.t = this.tc.vt.get(name).translate();
+
+            PhiInstruction phi = new PhiInstruction();
+            phi.res = res;
+            phi.t = res.t;
+
+            //Fill up the phi instruction with the necessary values
+            for(int i = 0; i < this.Preds.size(); i++)
+                phi.add(inc.get(i), this.Preds.get(i).naming());
+
+            this.addPhi(phi);
+
+            this.cv.put(name, res);
+            return res;
+        }
+
+
+        //There was nowhere to look
+        return null;
+    }
+
+    public void addPhi(PhiInstruction phi) {
+        int c = 0;
+
+        //Keep looking for where to put the next phi near the top
+        while (c < body.size() && body.get(c) instanceof PhiInstruction)
+            c++;
+
+        body.add(c, phi);
     }
 
 }

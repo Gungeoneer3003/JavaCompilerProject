@@ -1,0 +1,9 @@
+fun main() int {
+    int x;
+    x = 21;
+    if (true) {
+        print x;
+    }
+
+    return 0;
+}
