@@ -81,18 +81,19 @@ public class MiniCompiler
          program.check(symbolTable, structTable);
 
          //Begin on creating a CFG and LLVM instructions
+         //It should then print it to a new file
          //M3: Now check what mode it is and build that
-         CFG prog;
+
          if(useReg) {
             System.out.println("Yay we're using registers!");
-            prog = new CFG(program, symbolTable, structTable, useReg);
+            CFG prog = new CFG(program, symbolTable, structTable, useReg);
+            prog.printOutput("CFGOutput.ll");
          }
          else {
             System.out.println("I'm gonna use the stack...");
-            prog = new CFG(program, symbolTable, structTable, useReg);
+            CFG prog = new CFG(program, symbolTable, structTable, useReg);
+            prog.printOutput("CFGOutput.ll");
          }
-         //It should then print it to a new file
-         prog.printOutput("CFGOutput.ll");
       }
    }
 

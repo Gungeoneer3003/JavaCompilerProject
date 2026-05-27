@@ -1,4 +1,8 @@
 param(
+    #Allow choosing stack or register
+    [ValidateSet('stack', 'register')]
+    [string] $Backend = 'stack',
+
     # Also test each benchmark's input.longer file when present.
     [switch] $IncludeLonger,
 
@@ -17,6 +21,7 @@ $root = (Resolve-Path $PSScriptRoot).Path
 $benchRoot = Join-Path $root 'src\main\resources\benchmarks'
 $runRoot = Join-Path $root 'target\benchmark-runs'
 $classes = Join-Path $root 'target\classes'
+$backendFlag = "-$Backend"
 
 # Dependencies used by the Java compiler and MiniCompiler.
 # These paths assume the dependencies already exist in your local Maven cache.
@@ -151,7 +156,7 @@ foreach ($bench in $benchmarks) {
 
     # 2a. Compile benchmark .mini source to LLVM IR.
     # MiniCompiler writes CFGOutput.ll at the repo root.
-    $compile = Invoke-Tool -FileName 'java' -Arguments @('-cp', $classpath, 'MiniCompiler', $mini.FullName)
+    $compile = Invoke-Tool -FileName 'java' -Arguments @('-cp', $classpath, 'MiniCompiler', $backendFlag, $mini.FullName)
     [System.IO.File]::WriteAllText((Join-Path $benchRunDir 'compiler.stdout.txt'), $compile.Stdout)
     [System.IO.File]::WriteAllText((Join-Path $benchRunDir 'compiler.stderr.txt'), $compile.Stderr)
 

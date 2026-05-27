@@ -6,10 +6,13 @@ import llvm.instruction.CondBrInstruction;
 import llvm.instruction.RetInstruction;
 import llvm.instruction.VoidRetInstruction;
 import llvm.instruction.brInstruction;
+import llvm.operand.Operand;
 import llvm.operand.RegisterOperand;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class BBlock {
     static int labelNum = 0; //For naming
@@ -19,13 +22,16 @@ public class BBlock {
     private List<BBlock> Succ;
     private String label;
     private List<Instruction> body;
+    private Map<String, Operand> cv; //Current values
     public TC tc;
+
 
     public BBlock() {
         this.label = labeling(labelNum++);
         this.Preds = new ArrayList<>();
         this.Succ = new ArrayList<>();
         this.body = new ArrayList<>();
+        this.cv = new HashMap<>();
     }
 
     public BBlock(TC tc) {
@@ -112,6 +118,13 @@ public class BBlock {
         this.body.add(var);
     }
 
+    //Helper functions for variables in SSA
+    public void writeVar(String name, Operand val) {
+        this.cv.put(name, val);
+    }
 
+    public RegisterOperand readVar(String name){
+        return (RegisterOperand)(this.cv.get(name));
+    }
 
 }

@@ -6,6 +6,7 @@ import llvm.operand.RegisterOperand;
 import llvm.type.StructType;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 
 public class TC {
@@ -18,6 +19,7 @@ public class TC {
     public HashMap<String, Type> vt;
     public Type rt;
     public boolean ur;
+    public HashSet<String> regVars;
 
     public TC(ScopeList sl, HashMap<String, HashMap<String, Type>> st,
               HashMap<String, List<Type>> fs, boolean ur) {
@@ -27,7 +29,8 @@ public class TC {
         this.ss = new HashMap<>();
         this.lst = new HashMap<>();
         this.vt = new HashMap<>();
-        this.ur = ur;
 
+        this.ur = ur;
+        this.regVars = new HashSet<>();
     }
 }

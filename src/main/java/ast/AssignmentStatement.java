@@ -66,21 +66,36 @@ public class AssignmentStatement
    //then have a store instr at the end
    //cur should be the same block
    public BBlock translate(BBlock cur) {
-      //Get the val and slot where it's going
       Operand val = this.source.translate(cur);
-      RegisterOperand slot = this.target.address(cur);
 
-      //Figure out what kind of slot is needed
-      PtrType slotType = (PtrType) slot.getType();
-      val = this.coerce(val, slotType.getBase(), cur);
+      //Check if this is SSA or not
+      if(cur.tc.ur
+              && this.target instanceof LvalueId lv
+              && cur.tc.regVars.contains(lv.naming()))
+      {
+         String name = lv.naming();
 
-      //Set up the store instruction
-      storeInstruction si = new storeInstruction();
-      si.leftType = slotType.getBase();
-      si.left = val;
-      si.rightType = slotType;
-      si.right = slot;
-      cur.addBody(si);
+         llvm.type.Type expectedType = cur.tc.vt.get(name).translate();
+         val = this.coerce(val, expectedType, cur);
+         cur.writeVar(name, val);
+
+      }
+      else {
+         //Get the val and slot where it's going
+         RegisterOperand slot = this.target.address(cur);
+
+         //Figure out what kind of slot is needed
+         PtrType slotType = (PtrType) slot.getType();
+         val = this.coerce(val, slotType.getBase(), cur);
+
+         //Set up the store instruction
+         storeInstruction si = new storeInstruction();
+         si.leftType = slotType.getBase();
+         si.left = val;
+         si.rightType = slotType;
+         si.right = slot;
+         cur.addBody(si);
+      }
 
       return cur;
    }

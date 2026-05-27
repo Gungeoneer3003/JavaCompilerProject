@@ -37,23 +37,36 @@ public class IdentifierExpression
 
    @Override
    public Operand translate(BBlock cur) {
-      //Find the stack/global slot for the identifier
-      RegisterOperand slot = cur.tc.ss.get(this.id);
-      if (slot == null) {
-         throw new IllegalStateException("Missing slot");
+      if(cur.tc.ur
+              && cur.tc.regVars.contains(this.id))
+      {
+         Operand val = cur.readVar(this.id);
+
+         //The identifier should not be null
+         if(val == null)
+            throw new IllegalStateException("This variable is uninitialized: " + this.id);
+
+         return val;
       }
+      else {
+         //Find the stack/global slot for the identifier
+         RegisterOperand slot = cur.tc.ss.get(this.id);
+         if (slot == null) {
+            throw new IllegalStateException("Missing slot");
+         }
 
-      //Load from the slot and return the actual value
-      PtrType slotType = (PtrType) slot.getType();
-      RegisterOperand res = new RegisterOperand();
-      res.t = slotType.getBase();
+         //Load from the slot and return the actual value
+         PtrType slotType = (PtrType) slot.getType();
+         RegisterOperand res = new RegisterOperand();
+         res.t = slotType.getBase();
 
-      loadInstruction load = new loadInstruction();
-      load.res = res;
-      load.t = slotType;
-      load.op = slot;
-      cur.addBody(load);
+         loadInstruction load = new loadInstruction();
+         load.res = res;
+         load.t = slotType;
+         load.op = slot;
+         cur.addBody(load);
 
-      return res;
+         return res;
+      }
    }
 }

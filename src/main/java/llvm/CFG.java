@@ -119,28 +119,37 @@ public class CFG {
                 slot.name = "%_P_" + d.naming();
                 slot.t = pt;
 
-                AllocaInstruction alloca = new AllocaInstruction();
-                alloca.res = slot;
-                alloca.t = bt;
-                entry.addBody(alloca);
-
                 RegisterOperand incoming = new RegisterOperand();
                 incoming.name = "%" + d.naming();
                 incoming.t = bt;
 
-                storeInstruction store = new storeInstruction();
-                store.leftType = bt;
-                store.left = incoming;
-                store.rightType = pt;
-                store.right = slot;
-                entry.addBody(store);
+                //If we're using regs, we don't need alloca+store for params
+                if(!useReg) {
+                    AllocaInstruction alloca = new AllocaInstruction();
+                    alloca.res = slot;
+                    alloca.t = bt;
+                    entry.addBody(alloca);
 
-                ftc.ss.put(d.naming(), slot);
+                    storeInstruction store = new storeInstruction();
+                    store.leftType = bt;
+                    store.left = incoming;
+                    store.rightType = pt;
+                    store.right = slot;
+                    entry.addBody(store);
+
+                    ftc.ss.put(d.naming(), slot);
+                }
+
+                ftc.regVars.add(d.naming());
+                entry.writeVar(d.naming(), incoming);
             }
 
             for (Declaration d : f.gatherLocals()) {
                 ftc.vt.put(d.naming(), d.gather());
-                d.translate(entry);
+                ftc.regVars.add(d.naming());
+
+                if(!useReg)
+                    d.translate(entry);
             }
 
             BBlock last = f.gatherBody().translate(entry);
