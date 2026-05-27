@@ -37,4 +37,29 @@ extends AbstractInstruction {
 
         return sb.toString();
     }
+
+    public Operand trivReplace() {
+        Operand replace = null;
+
+        for (Pair<Operand, String> pair : pairs) {
+            Operand val = pair.first();
+
+            String resName = res.toString();
+            String valName = val.toString();
+
+            //If they're the same obj, then it shouldn't change anything
+            if (val == res)
+                continue;
+
+            //There's something that can be replaced
+            if (replace == null)
+                replace = val;
+            else if (!replace.toString().equals(valName))
+                return null; //error-ish
+        }
+
+        return replace;
+    }
+
+
 }

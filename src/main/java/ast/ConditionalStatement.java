@@ -50,6 +50,7 @@ public class ConditionalStatement
       BBlock thenEntry = new BBlock(cur.tc);
       thenEntry.addPred(cur);
       cur.addSucc(thenEntry);
+      thenEntry.seal();
 
       BBlock thenExit = this.thenBlock.translate(thenEntry);
 
@@ -57,6 +58,7 @@ public class ConditionalStatement
       BBlock elseEntry = new BBlock(cur.tc);
       elseEntry.addPred(cur);
       cur.addSucc(elseEntry);
+      elseEntry.seal();
 
       BBlock elseExit = this.elseBlock.translate(elseEntry);
 
@@ -84,6 +86,8 @@ public class ConditionalStatement
       //Make the final links with the cbr
       cbr.iftrue = thenEntry;
       cbr.iffalse = elseEntry;
+
+      end.seal();
 
       return end;
    }

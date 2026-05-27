@@ -11,17 +11,16 @@ LU4:
 	br label %LU5
 LU5:
 	%u3 = phi i64 [0, %LU4], [%u8, %LU6]
-	%u4 = phi i64 [%n, %LU4], [%u4, %LU6]
-	%u5 = mul i64 %u4, %u4
+	%u5 = mul i64 %n, %n
 	%u6 = icmp slt i64 %u3, %u5
 	br i1 %u6, label %LU6, label %LU7
 LU6:
-	%u7 = add i64 %u3, %u4
+	%u7 = add i64 %u3, %n
 	call void @printInt(i64 %u7)
 	%u8 = add i64 %u3, 1
 	br label %LU5
 LU7:
-	%u9 = sub i64 %u4, 1
+	%u9 = sub i64 %n, 1
 	%u10 = call i64 @function(i64 %u9)
 	ret i64 %u10
 }

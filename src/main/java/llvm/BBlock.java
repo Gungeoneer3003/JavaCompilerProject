@@ -21,6 +21,9 @@ public class BBlock {
     private Map<String, Operand> cv; //Current values
     public TC tc;
 
+    public boolean sealed;
+    public Map<String, PhiInstruction> incompletePhis;
+
 
     public BBlock() {
         this.label = labeling(labelNum++);
@@ -28,6 +31,8 @@ public class BBlock {
         this.Succ = new ArrayList<>();
         this.body = new ArrayList<>();
         this.cv = new HashMap<>();
+        this.sealed = false;
+        this.incompletePhis = new HashMap<>();
     }
 
     public BBlock(TC tc) {
@@ -126,6 +131,23 @@ public class BBlock {
         if(var != null)
             return var;
 
+        if (!sealed) {
+            RegisterOperand res = new RegisterOperand();
+            res.t = tc.vt.get(name).translate();
+
+            //Make an incomplete phi
+            PhiInstruction phi = new PhiInstruction();
+            phi.res = res;
+            phi.t = res.t;
+
+            //Add the phi to the block
+            addPhi(phi);
+            incompletePhis.put(name, phi);
+            cv.put(name, res);
+
+            return res;
+        }
+
         if(this.Preds.size() == 1) {
             Operand inheritance = this.Preds.get(0).readVar(name);
             this.cv.put(name, inheritance);
@@ -133,32 +155,8 @@ public class BBlock {
         }
 
         //Handle phi instructions
+        //This would be a sealed block in this case
         if(this.Preds.size() > 1) {
-            List<Operand> inc = new ArrayList<>(); //Incoming variables
-
-            //Get every definition for the desired var
-            for(BBlock pred : this.Preds)
-                inc.add(pred.readVar(name));
-
-            //Get the first to check uniqueness
-            Operand firstVal = inc.get(0);
-            boolean similar = true;
-
-            for(Operand op : inc) {
-                //Short circuit operator to check
-                if (op == null || !op.toString().equals(firstVal.toString())) {
-                    similar = false; //There was one that was not the same as the first
-                    break;
-                }
-            }
-
-            if (similar) {
-                this.cv.put(name, firstVal);
-                return firstVal;
-            }
-
-            //The phi is not trivial at this point, so more work is necessary
-            //There has to be a phi instruction
             RegisterOperand res = new RegisterOperand();
             res.t = this.tc.vt.get(name).translate();
 
@@ -166,16 +164,17 @@ public class BBlock {
             phi.res = res;
             phi.t = res.t;
 
-            //Fill up the phi instruction with the necessary values
-            for(int i = 0; i < this.Preds.size(); i++)
-                phi.add(inc.get(i), this.Preds.get(i).naming());
-
+            //Add these where needed
             this.addPhi(phi);
-
             this.cv.put(name, res);
-            return res;
-        }
 
+            for (BBlock pred : this.Preds) {
+                Operand inc = pred.readVar(name);
+                phi.add(inc, pred.naming());
+            }
+
+            return removeTrivPhi(name, phi);
+        }
 
         //There was nowhere to look
         return null;
@@ -189,5 +188,45 @@ public class BBlock {
             c++;
 
         body.add(c, phi);
+    }
+
+    public void seal() {
+        this.sealed = true;
+
+        //We can finally go through each phi!
+        for (String name : incompletePhis.keySet()) {
+            PhiInstruction phi = incompletePhis.get(name);
+
+            //Add each value of the variable to the phi instr
+            for (BBlock pred : this.Preds) {
+                Operand value = pred.readVar(name);
+                phi.add(value, pred.naming());
+            }
+
+            removeTrivPhi(name, phi);
+        }
+
+        incompletePhis.clear();
+    }
+
+    public boolean isSealed() {
+        return this.sealed;
+    }
+
+    public Operand removeTrivPhi(String name, PhiInstruction phi) {
+        Operand rep = phi.trivReplace();
+
+        if (rep == null)
+            return phi.res;
+
+        Operand current = cv.get(name);
+
+        body.remove(phi);
+        phi.res.replaceWith(rep);
+
+        if(current == phi.res)
+            cv.put(name, rep);
+
+        return rep;
     }
 }

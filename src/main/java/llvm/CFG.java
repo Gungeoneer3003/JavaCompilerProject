@@ -152,6 +152,9 @@ public class CFG {
                     d.translate(entry);
             }
 
+            //Now that we have all of the locals and params, seal the block
+            entry.seal();
+
             BBlock last = f.gatherBody().translate(entry);
             if (f.getRetType() instanceof VoidType && !last.isTerminated()) {
                 last.addBody(new VoidRetInstruction());
