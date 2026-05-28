@@ -23,8 +23,11 @@ public class TC {
     public boolean ur;                                      //using registers
     public HashSet<String> regVars;                         //SSA register variables
 
+    public boolean sscp;
+    public boolean uce;
+
     public TC(ScopeList sl, HashMap<String, HashMap<String, Type>> st,
-              HashMap<String, List<Type>> fs, boolean ur) {
+              HashMap<String, List<Type>> fs, CFGArgs args) {
         this.sl = sl;
         this.st = st;
         this.fs = fs;
@@ -32,7 +35,11 @@ public class TC {
         this.lst = new HashMap<>();
         this.vt = new HashMap<>();
 
-        this.ur = ur;
+        this.ur = args.useRegs;
         this.regVars = new HashSet<>();
+
+        //M4 Stuff
+        this.sscp = args.sscp;
+        this.uce = args.uce;
     }
 }

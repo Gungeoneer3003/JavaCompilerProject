@@ -42,11 +42,12 @@ public class CFG {
 
 
     public CFG(Program p) {
-        this(p, new ScopeList(), new HashMap<>(), false); }
+        this(p, new ScopeList(), new HashMap<>(), new CFGArgs());
+    }
 
-    public CFG(Program p, ScopeList sl, HashMap<String, HashMap<String, Type>> st, Boolean useReg) {
+    public CFG(Program p, ScopeList sl, HashMap<String, HashMap<String, Type>> st, CFGArgs args) {
         this.useReg = useReg;
-        this.tc = new TC(sl, st, buildFS(p), useReg);
+        this.tc = new TC(sl, st, buildFS(p), args);
 
         for(TypeDeclaration td : p.gatherTypes()) {
             StructType t = td.translate();
@@ -99,7 +100,7 @@ public class CFG {
         }
 
         for(Function f : p.gatherFuncs()) {
-            TC ftc = new TC(sl, st, this.tc.fs, useReg);
+            TC ftc = new TC(sl, st, this.tc.fs, args);
             ftc.lst.putAll(this.tc.lst);
             ftc.vt.putAll(this.tc.vt);
             ftc.ss.putAll(this.tc.ss);

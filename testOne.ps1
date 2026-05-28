@@ -38,6 +38,7 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 $null = clang $llvmOutput $runtime -o $exeOutput -w
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+echo "Done, now running the program:"
 if ($InputFile -ne '') {
     Get-Content $InputFile | & $exeOutput
 }

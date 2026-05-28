@@ -2,6 +2,7 @@ import ast.Declaration;
 import ast.ScopeList;
 import ast.Type;
 import llvm.CFG;
+import llvm.CFGArgs;
 import org.antlr.v4.runtime.*;
 import org.antlr.v4.runtime.tree.*;
 
@@ -72,7 +73,6 @@ public class MiniCompiler
          MiniToAstProgramVisitor programVisitor =
             new MiniToAstProgramVisitor();
          ast.Program program = programVisitor.visit(tree);
-         System.out.println("Hello World!");
 
          //Set up hash tables and do a check
          ScopeList symbolTable = new ScopeList();
@@ -80,25 +80,26 @@ public class MiniCompiler
 
          program.check(symbolTable, structTable);
 
+         CFGArgs arg = new CFGArgs(useReg, sscp, uce); //args is taken
+
          //Begin on creating a CFG and LLVM instructions
          //It should then print it to a new file
          //M3: Now check what mode it is and build that
 
-         if(useReg) {
+         if(useReg)
             System.out.println("Yay we're using registers!");
-            CFG prog = new CFG(program, symbolTable, structTable, useReg);
-            prog.printOutput("CFGOutput.ll");
-         }
-         else {
+         else
             System.out.println("I'm gonna use the stack...");
-            CFG prog = new CFG(program, symbolTable, structTable, useReg);
-            prog.printOutput("CFGOutput.ll");
-         }
+
+         CFG prog = new CFG(program, symbolTable, structTable, arg);
+         prog.printOutput("CFGOutput.ll");
       }
    }
 
    private static String _inputFile = null;
    private static Boolean useReg = false;
+   private static Boolean sscp = false;
+   private static Boolean uce = false;
 
    private static void parseParameters(String [] args)
    {
@@ -108,6 +109,10 @@ public class MiniCompiler
             useReg = false;
          else if (args[i].equals("-register"))
             useReg = true;
+         else if (args[i].equals("-sscp"))
+            sscp = true;
+         else if (args[i].equals("-uce"))
+            uce = true;
          else if (args[i].charAt(0) == '-')
          {
             System.err.println("unexpected option: " + args[i]);
