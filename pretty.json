@@ -16,68 +16,167 @@
                     "line": 2,
                     "type": "int",
                     "id": "x"
+                },
+                {
+                    "line": 3,
+                    "type": "int",
+                    "id": "i"
                 }
             ],
             "body": [
                 {
-                    "line": 3,
-                    "stmt": "if",
+                    "line": 5,
+                    "stmt": "assign",
+                    "source": {
+                        "line": 5,
+                        "exp": "num",
+                        "value": "0"
+                    },
+                    "target": {
+                        "line": 5,
+                        "id": "x"
+                    }
+                },
+                {
+                    "line": 6,
+                    "stmt": "assign",
+                    "source": {
+                        "line": 6,
+                        "exp": "num",
+                        "value": "0"
+                    },
+                    "target": {
+                        "line": 6,
+                        "id": "i"
+                    }
+                },
+                {
+                    "line": 8,
+                    "stmt": "while",
                     "guard": {
-                        "line": 3,
-                        "exp": "true"
+                        "line": 8,
+                        "exp": "binary",
+                        "operator": "<",
+                        "lft": {
+                            "line": 8,
+                            "exp": "id",
+                            "id": "i"
+                        },
+                        "rht": {
+                            "line": 8,
+                            "exp": "num",
+                            "value": "3"
+                        }
                     },
-                    "then": {
+                    "body": {
                         "stmt": "block",
                         "list": [
                             {
-                                "line": 4,
-                                "stmt": "assign",
-                                "source": {
-                                    "line": 4,
-                                    "exp": "num",
-                                    "value": "21"
+                                "line": 9,
+                                "stmt": "if",
+                                "guard": {
+                                    "line": 9,
+                                    "exp": "binary",
+                                    "operator": "==",
+                                    "lft": {
+                                        "line": 9,
+                                        "exp": "id",
+                                        "id": "i"
+                                    },
+                                    "rht": {
+                                        "line": 9,
+                                        "exp": "num",
+                                        "value": "1"
+                                    }
                                 },
-                                "target": {
-                                    "line": 4,
-                                    "id": "x"
+                                "then": {
+                                    "stmt": "block",
+                                    "list": [
+                                        {
+                                            "line": 10,
+                                            "stmt": "assign",
+                                            "source": {
+                                                "line": 10,
+                                                "exp": "num",
+                                                "value": "7"
+                                            },
+                                            "target": {
+                                                "line": 10,
+                                                "id": "x"
+                                            }
+                                        }
+                                    ]
+                                },
+                                "else": {
+                                    "stmt": "block",
+                                    "list": [
+                                        {
+                                            "line": 12,
+                                            "stmt": "assign",
+                                            "source": {
+                                                "line": 12,
+                                                "exp": "binary",
+                                                "operator": "+",
+                                                "lft": {
+                                                    "line": 12,
+                                                    "exp": "id",
+                                                    "id": "x"
+                                                },
+                                                "rht": {
+                                                    "line": 12,
+                                                    "exp": "num",
+                                                    "value": "1"
+                                                }
+                                            },
+                                            "target": {
+                                                "line": 12,
+                                                "id": "x"
+                                            }
+                                        }
+                                    ]
                                 }
-                            }
-                        ]
-                    },
-                    "else": {
-                        "stmt": "block",
-                        "list": [
+                            },
                             {
-                                "line": 7,
+                                "line": 15,
                                 "stmt": "assign",
                                 "source": {
-                                    "line": 7,
-                                    "exp": "num",
-                                    "value": "17"
+                                    "line": 15,
+                                    "exp": "binary",
+                                    "operator": "+",
+                                    "lft": {
+                                        "line": 15,
+                                        "exp": "id",
+                                        "id": "i"
+                                    },
+                                    "rht": {
+                                        "line": 15,
+                                        "exp": "num",
+                                        "value": "1"
+                                    }
                                 },
                                 "target": {
-                                    "line": 7,
-                                    "id": "x"
+                                    "line": 15,
+                                    "id": "i"
                                 }
                             }
                         ]
                     }
                 },
                 {
-                    "line": 10,
+                    "line": 18,
                     "stmt": "print",
                     "exp": {
-                        "line": 10,
+                        "line": 18,
                         "exp": "id",
                         "id": "x"
                     },
                     "endl": false
                 },
                 {
-                    "line": 11,
+                    "line": 19,
                     "stmt": "return",
                     "exp": {
-                        "line": 11,
+                        "line": 19,
                         "exp": "num",
                         "value": "0"
                     }

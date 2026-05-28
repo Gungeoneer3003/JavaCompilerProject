@@ -46,7 +46,7 @@ public class CFG {
     }
 
     public CFG(Program p, ScopeList sl, HashMap<String, HashMap<String, Type>> st, CFGArgs args) {
-        this.useReg = useReg;
+        this.useReg = args.useRegs;
         this.tc = new TC(sl, st, buildFS(p), args);
 
         for(TypeDeclaration td : p.gatherTypes()) {

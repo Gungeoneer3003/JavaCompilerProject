@@ -3,6 +3,12 @@ param(
     [ValidateSet('stack', 'register')]
     [string] $Backend = 'register',
 
+    # Enable sparse simple constant propagation.
+    [switch] $SSCP,
+
+    # Enable useless code elimination.
+    [switch] $UCE,
+
     # Also test each benchmark's input.longer file when present.
     [switch] $IncludeLonger,
 
@@ -22,6 +28,9 @@ $benchRoot = Join-Path $root 'src\main\resources\benchmarks'
 $runRoot = Join-Path $root 'target\benchmark-runs'
 $classes = Join-Path $root 'target\classes'
 $backendFlag = "-$Backend"
+$optimizationFlags = @()
+if ($SSCP) { $optimizationFlags += '-sscp' }
+if ($UCE) { $optimizationFlags += '-uce' }
 
 # Dependencies used by the Java compiler and MiniCompiler.
 # These paths assume the dependencies already exist in your local Maven cache.
@@ -156,7 +165,8 @@ foreach ($bench in $benchmarks) {
 
     # 2a. Compile benchmark .mini source to LLVM IR.
     # MiniCompiler writes CFGOutput.ll at the repo root.
-    $compile = Invoke-Tool -FileName 'java' -Arguments @('-cp', $classpath, 'MiniCompiler', $backendFlag, $mini.FullName)
+    $compilerArgs = @('-cp', $classpath, 'MiniCompiler', $backendFlag) + $optimizationFlags + @($mini.FullName)
+    $compile = Invoke-Tool -FileName 'java' -Arguments $compilerArgs
     [System.IO.File]::WriteAllText((Join-Path $benchRunDir 'compiler.stdout.txt'), $compile.Stdout)
     [System.IO.File]::WriteAllText((Join-Path $benchRunDir 'compiler.stderr.txt'), $compile.Stderr)
 

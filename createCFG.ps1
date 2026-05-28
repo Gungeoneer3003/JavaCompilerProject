@@ -7,6 +7,12 @@ param(
     [ValidateSet('stack', 'register')]
     [string] $Backend = 'register',
 
+    # Enable sparse simple constant propagation.
+    [switch] $SSCP,
+
+    # Enable useless code elimination.
+    [switch] $UCE,
+
     # Optional input file for programs that call read.
     [string] $InputFile = ''
 )
@@ -23,6 +29,9 @@ $antlrJar = Join-Path $env:USERPROFILE '.m2\repository\org\antlr\antlr4-runtime\
 $jsonJar = Join-Path $env:USERPROFILE '.m2\repository\org\glassfish\javax.json\1.1.4\javax.json-1.1.4.jar'
 $classpath = "$classes;$antlrJar;$jsonJar"
 $backendFlag = "-$Backend"
+$optimizationFlags = @()
+if ($SSCP) { $optimizationFlags += '-sscp' }
+if ($UCE) { $optimizationFlags += '-uce' }
 
 New-Item -ItemType Directory -Force -Path $classes | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $root 'target') | Out-Null
@@ -32,7 +41,8 @@ $sources = Get-ChildItem (Join-Path $root 'src\main\java') -Recurse -Filter '*.j
 $null = javac -cp $classpath -d $classes $sources
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-$null = java -cp $classpath MiniCompiler $backendFlag $MiniFile
+$compilerArgs = @('-cp', $classpath, 'MiniCompiler', $backendFlag) + $optimizationFlags + @($MiniFile)
+$null = & java @compilerArgs
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 $null = clang $llvmOutput $runtime -o $exeOutput -w
