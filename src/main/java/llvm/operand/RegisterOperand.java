@@ -18,8 +18,8 @@ extends AbstractOperand {
     }
 
     public String name;
-    Instruction def;
-    List<Instruction> usages = new ArrayList<>();
+    private Instruction def;
+    private List<Instruction> usages = new ArrayList<>();
     private Operand replacement;
 
     public void replaceWith(Operand replacement) {
@@ -42,5 +42,19 @@ extends AbstractOperand {
         }
 
         return this.name;
+    }
+
+
+    //M4 Methods
+    public void setDef(Instruction i) { this.def = i; }
+    public Instruction getDef() { return this.def; }
+
+    public void addUsage(Instruction i) { this.usages.add(i); }
+    public List<Instruction> getUsages() { return this.usages; }
+
+    //This should be for a case where the register is no longer used
+    public void clearOut() {
+        this.def = null;
+        this.usages.clear();
     }
 }

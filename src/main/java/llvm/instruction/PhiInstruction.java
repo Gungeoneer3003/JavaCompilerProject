@@ -61,5 +61,10 @@ extends AbstractInstruction {
         return replace;
     }
 
+    //Need this for InstUtil
+    public List<Pair<Operand, String>> getPairs() {
+        return this.pairs;
+    }
+
 
 }
