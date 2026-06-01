@@ -61,6 +61,9 @@ public class SSCP {
         if (inst instanceof PhiInstruction phi)
             return evalPhi(phi, valMap);
 
+        if (inst instanceof TernaryInstruction ternary)
+            return evalTernary(ternary, valMap);
+
         return SimpleValue.top();
     }
 
@@ -201,5 +204,34 @@ public class SSCP {
             res = res.join(getValue(pair.first(), valMap));
 
         return res;
+    }
+
+    private static SimpleValue evalTernary(TernaryInstruction inst, Map<RegisterOperand, SimpleValue> valMap) {
+        SimpleValue val = getValue(inst.val, valMap);
+        SimpleValue ans = SimpleValue.top();
+
+        if (val.t == SimpleValue.Type.TOP) {
+            return SimpleValue.top();
+        }
+
+        if (val.t == SimpleValue.Type.BOT) {
+            return SimpleValue.bot();
+        }
+
+        switch (inst.op) {
+            case ZEXT -> ans = SimpleValue.constant(val.value);
+            case TRUNC -> ans = SimpleValue.constant(truncateToTarget(val.value, inst.right));
+            case BITCAST -> ans = SimpleValue.top();
+        };
+
+        return ans;
+    }
+
+    private static int truncateToTarget(int value, llvm.type.Type target) {
+        if ("i1".equals(target.toString())) {
+            return value & 1;
+        }
+
+        return value;
     }
 }
