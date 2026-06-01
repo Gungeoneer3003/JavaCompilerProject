@@ -9,13 +9,13 @@ import java.util.List;
 
 //This class represents running Useless Code Elimination
 public class UCE {
-    public void run(List<BBlock> blocks) {
+    public static void run(List<BBlock> blocks) {
         InstUtil util = new InstUtil();
         UseDef check = new UseDef();
         boolean flag = true;
 
         while(flag) {
-            //Act as if this is the last check
+            //Assume there's no more removals until it's found there's another
             flag = false;
             check.rebuild(blocks);
 

@@ -1,0 +1,14 @@
+fun main() int {
+    int x, y;
+
+    if (1 < 2) {
+        x = 2 + 3;
+    }
+    else {
+        x = 5;
+    }
+
+    y = x + 1;
+    print y endl;
+    return 0;
+}

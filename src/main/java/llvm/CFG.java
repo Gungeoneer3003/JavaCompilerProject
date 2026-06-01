@@ -16,6 +16,7 @@ import llvm.instruction.storeInstruction;
 import llvm.operand.LiteralOperand;
 import llvm.operand.NullOperand;
 import llvm.operand.RegisterOperand;
+import llvm.optimization.SSCP;
 import llvm.optimization.UCE;
 import llvm.type.PtrType;
 import llvm.type.StructType;
@@ -169,13 +170,15 @@ public class CFG {
             this.funcOrder.add(f);
         }
 
-        //Try Useless Code Elimination
-        if(args.uce) {
-            UCE operation = new UCE();
-            List<BBlock> arr = new ArrayList<>(funcMap.values());
+        //Try the optimizations
+        for (Function f : this.funcOrder) {
+            List<BBlock> blocks = collectBlocks(this.funcMap.get(f.naming()));
 
-            //Run UCE with this list of BBlocks
-            operation.run(arr);
+            if (args.sscp)
+                SSCP.run(blocks);
+
+            if (args.uce)
+                UCE.run(blocks);
         }
     }
 

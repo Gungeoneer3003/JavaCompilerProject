@@ -18,6 +18,28 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+function Read-YesNo {
+    param([string] $Prompt)
+
+    while ($true) {
+        $answer = Read-Host "$Prompt [y/n]"
+
+        switch ($answer.ToLower()) {
+            'y' { return $true }
+            'n' { return $false }
+            default { Write-Host 'Please enter y or n.' }
+        }
+    }
+}
+
+if (-not $PSBoundParameters.ContainsKey('SSCP')) {
+    $SSCP = Read-YesNo 'Enable SSCP'
+}
+
+if (-not $PSBoundParameters.ContainsKey('UCE')) {
+    $UCE = Read-YesNo 'Enable UCE'
+}
+
 # -----------------------------------------------------------------------------
 # Project paths and classpath setup
 # -----------------------------------------------------------------------------

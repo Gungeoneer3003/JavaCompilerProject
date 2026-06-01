@@ -26,6 +26,28 @@ extends AbstractOperand {
         this.replacement = replacement;
     }
 
+    public Operand resolve() {
+        if (this.replacement instanceof RegisterOperand reg) {
+            return reg.resolve();
+        }
+
+        if (this.replacement != null) {
+            return this.replacement;
+        }
+
+        return this;
+    }
+
+    public RegisterOperand resolveRegister() {
+        Operand resolved = resolve();
+
+        if (resolved instanceof RegisterOperand reg) {
+            return reg;
+        }
+
+        return null;
+    }
+
     @Override
     public Type getType() {
         if (this.replacement != null) {

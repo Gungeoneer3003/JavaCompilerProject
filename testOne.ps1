@@ -19,6 +19,28 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+function Read-YesNo {
+    param([string] $Prompt)
+
+    while ($true) {
+        $answer = Read-Host "$Prompt [y/n]"
+
+        switch ($answer.ToLower()) {
+            'y' { return $true }
+            'n' { return $false }
+            default { Write-Host 'Please enter y or n.' }
+        }
+    }
+}
+
+if (-not $PSBoundParameters.ContainsKey('SSCP')) {
+    $SSCP = Read-YesNo 'Enable SSCP'
+}
+
+if (-not $PSBoundParameters.ContainsKey('UCE')) {
+    $UCE = Read-YesNo 'Enable UCE'
+}
+
 $root = (Resolve-Path $PSScriptRoot).Path
 $classes = Join-Path $root 'target\classes'
 $runtime = Join-Path $root 'src\main\resources\mini_runtime.c'

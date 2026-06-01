@@ -29,7 +29,8 @@ public class UseDef {
 
                 //Is this an inst that use ops?
                 for (Operand op : util.usedOps(inst)) {
-                    if (op instanceof RegisterOperand reg) {
+                    RegisterOperand reg = usedRegister(op);
+                    if (reg != null) {
                         regs.add(reg);
                     }
                 }
@@ -52,7 +53,8 @@ public class UseDef {
 
                 //Is this an inst that use ops?
                 for (Operand op : util.usedOps(inst)) {
-                    if (op instanceof RegisterOperand reg) {
+                    RegisterOperand reg = usedRegister(op);
+                    if (reg != null) {
                         reg.addUsage(inst);
                     }
                 }
@@ -60,6 +62,14 @@ public class UseDef {
         }
 
 
+    }
+
+    private RegisterOperand usedRegister(Operand op) {
+        if (op instanceof RegisterOperand reg) {
+            return reg.resolveRegister();
+        }
+
+        return null;
     }
 
 }

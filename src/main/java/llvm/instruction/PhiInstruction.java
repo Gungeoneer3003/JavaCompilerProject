@@ -71,5 +71,11 @@ extends AbstractInstruction {
         return this.pairs;
     }
 
+    //I have records, so I need this to replace a pair val
+    public void replacePairValue(int index, Operand value) {
+        Pair<Operand, String> old = this.pairs.get(index);
+
+        this.pairs.set(index, new Pair<>(value, old.second()));
+    }
 
 }
