@@ -13,6 +13,11 @@ extends AbstractInstruction {
     List<Pair<Operand, String>> pairs = new ArrayList<>();
     int pairCount = 0;
 
+    @Override
+    public boolean isPure() {
+        return true;
+    }
+
     public void add(Operand value, String label) {
         this.pairs.add(new Pair<>(value, label));
         pairCount++;

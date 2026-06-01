@@ -16,6 +16,7 @@ import llvm.instruction.storeInstruction;
 import llvm.operand.LiteralOperand;
 import llvm.operand.NullOperand;
 import llvm.operand.RegisterOperand;
+import llvm.optimization.UCE;
 import llvm.type.PtrType;
 import llvm.type.StructType;
 
@@ -168,10 +169,14 @@ public class CFG {
             this.funcOrder.add(f);
         }
 
+        //Try Useless Code Elimination
+        if(args.uce) {
+            UCE operation = new UCE();
+            List<BBlock> arr = new ArrayList<>(funcMap.values());
 
-        //There's also some extra stuff at the end, which are global statements
-        //let's add those here later
-        //Need a way of identifying which goes where
+            //Run UCE with this list of BBlocks
+            operation.run(arr);
+        }
     }
 
     private HashMap<String, List<Type>> buildFS(Program p) {

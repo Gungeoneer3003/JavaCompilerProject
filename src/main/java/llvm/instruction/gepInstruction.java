@@ -16,6 +16,11 @@ extends AbstractInstruction {
     public PtrType resultType;
 
     @Override
+    public boolean isPure() {
+        return true;
+    }
+
+    @Override
     public String toString() {
         //Compute a field address inside a struct pointer
         return this.res + " = getelementptr " + this.st + ", " + this.st + "* "

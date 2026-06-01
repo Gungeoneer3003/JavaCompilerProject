@@ -15,6 +15,11 @@ extends AbstractInstruction {
     public Type right;
 
     @Override
+    public boolean isPure() {
+        return true;
+    }
+
+    @Override
     public String toString() {
         if (this.op == InstrTag.BITCAST) {
             return this.res + " = bitcast " + this.left + " " + this.val + " to " + this.right;

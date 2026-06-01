@@ -25,7 +25,8 @@ public class InstUtil {
             case AllocaInstruction i -> ans = i.res;
             case callInstruction i -> ans = i.res;
             default -> ans = null;
-        };
+        }
+        ;
 
         return ans;
     }
@@ -44,7 +45,8 @@ public class InstUtil {
             case CondBrInstruction i -> ans = list(i.cond);
             case PhiInstruction i -> ans = phiOperands(i);
             default -> ans = List.of();
-        };
+        }
+        ;
 
         return ans;
     }

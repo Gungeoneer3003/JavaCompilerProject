@@ -15,6 +15,8 @@ extends AbstractInstruction {
     public ArrayList<Operand> args = new ArrayList<>();
     public boolean returnsVoid;
 
+    //Note: isPure not put here because it could have side effects
+
     public static callInstruction voidCall(String functionName, Operand... args) {
         //Set up a call that has no result register
         callInstruction call = new callInstruction();

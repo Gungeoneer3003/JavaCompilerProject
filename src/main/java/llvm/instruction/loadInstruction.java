@@ -12,6 +12,11 @@ extends AbstractInstruction {
     public RegisterOperand op;
 
     @Override
+    public boolean isPure() {
+        return true;
+    }
+
+    @Override
     public String toString() {
         //Load the base value from a pointer slot
         return this.res + " = load " + this.t.getBase() + ", " + this.t + " " + this.op;

@@ -29,4 +29,8 @@ extends AbstractInstruction {
 
         return res + " = " + op.tag() + " " + t + " " + left + ", " + right;
     }
-}
+
+    @Override
+    public boolean isPure() {
+        return true;
+    }}

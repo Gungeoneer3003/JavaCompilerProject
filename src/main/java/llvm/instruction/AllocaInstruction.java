@@ -14,4 +14,8 @@ extends AbstractInstruction {
         //Reserve a stack slot for a local or parameter copy
         return this.res + " = alloca " + this.t;
     }
-}
+
+    @Override
+    public boolean isPure() {
+        return true;
+    }}
