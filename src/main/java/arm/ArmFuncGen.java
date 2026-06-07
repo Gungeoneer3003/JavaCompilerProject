@@ -46,6 +46,8 @@ public class ArmFuncGen {
     //Note: the last thing is just printing a .size
     public void gen() {
         List<BBlock> blocks = cfg.getFunctionBlocks(function);
+        //Lower phi nodes before planning stack slots
+        LeaveSSA.run(blocks);
         frameLayout.addParameters(function.gatherParams());
         frameLayout.scan(allInstructions(blocks));
 
@@ -98,6 +100,7 @@ public class ArmFuncGen {
             case gepInstruction gep -> genGep(gep);
             case TernaryInstruction ternary -> genTernary(ternary);
             case callInstruction call -> genCall(call);
+            case ArmCopyInstr copy -> genCopy(copy);
             case CondBrInstruction branch -> {
                 //Non-zero is true, but we need an operand for that, so let's do a comparison with x9
                 loadOperand(branch.cond, "x9");
@@ -180,6 +183,12 @@ public class ArmFuncGen {
     private void genTernary(TernaryInstruction ternary) {
         loadOperand(ternary.val, "x9");
         storeRegister("x9", ternary.res);
+    }
+
+    private void genCopy(ArmCopyInstr copy) {
+        //Copies become a load into x9 and a spill to the target
+        loadOperand(copy.value, "x9");
+        storeRegister("x9", copy.res);
     }
 
     private void genCall(callInstruction call) {

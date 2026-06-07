@@ -36,9 +36,10 @@ public class FrameLayout {
                 case loadInstruction load -> allocate(load.res, 8, false);
                 case gepInstruction gep -> allocate(gep.res, 8, false);
                 case TernaryInstruction ternary -> allocate(ternary.res, 8, false);
-                //Reserve a slot for phi results, but actual phi move lowering is not implemented yet
+                //Phi should normally be gone after out-of-SSA
                 case PhiInstruction phi -> allocate(phi.res, 8, false);
                 case callInstruction call when call.res != null -> allocate(call.res, 8, false);
+                case ArmCopyInstr copy -> allocate(copy.res, 8, false);
                 default -> {
                     //Not an instr that needs allocation
                 }

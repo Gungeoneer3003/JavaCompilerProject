@@ -16,37 +16,117 @@
                     "line": 2,
                     "type": "int",
                     "id": "x"
+                },
+                {
+                    "line": 2,
+                    "type": "int",
+                    "id": "y"
                 }
             ],
             "body": [
                 {
-                    "line": 3,
-                    "stmt": "assign",
-                    "source": {
-                        "line": 3,
-                        "exp": "num",
-                        "value": "17"
+                    "line": 4,
+                    "stmt": "if",
+                    "guard": {
+                        "line": 4,
+                        "exp": "binary",
+                        "operator": "<",
+                        "lft": {
+                            "line": 4,
+                            "exp": "num",
+                            "value": "1"
+                        },
+                        "rht": {
+                            "line": 4,
+                            "exp": "num",
+                            "value": "2"
+                        }
                     },
-                    "target": {
-                        "line": 3,
-                        "id": "x"
+                    "then": {
+                        "stmt": "block",
+                        "list": [
+                            {
+                                "line": 5,
+                                "stmt": "assign",
+                                "source": {
+                                    "line": 5,
+                                    "exp": "binary",
+                                    "operator": "+",
+                                    "lft": {
+                                        "line": 5,
+                                        "exp": "num",
+                                        "value": "2"
+                                    },
+                                    "rht": {
+                                        "line": 5,
+                                        "exp": "num",
+                                        "value": "3"
+                                    }
+                                },
+                                "target": {
+                                    "line": 5,
+                                    "id": "x"
+                                }
+                            }
+                        ]
+                    },
+                    "else": {
+                        "stmt": "block",
+                        "list": [
+                            {
+                                "line": 8,
+                                "stmt": "assign",
+                                "source": {
+                                    "line": 8,
+                                    "exp": "num",
+                                    "value": "5"
+                                },
+                                "target": {
+                                    "line": 8,
+                                    "id": "x"
+                                }
+                            }
+                        ]
                     }
                 },
                 {
-                    "line": 4,
-                    "stmt": "print",
-                    "exp": {
-                        "line": 4,
-                        "exp": "id",
-                        "id": "x"
+                    "line": 11,
+                    "stmt": "assign",
+                    "source": {
+                        "line": 11,
+                        "exp": "binary",
+                        "operator": "+",
+                        "lft": {
+                            "line": 11,
+                            "exp": "id",
+                            "id": "x"
+                        },
+                        "rht": {
+                            "line": 11,
+                            "exp": "num",
+                            "value": "1"
+                        }
                     },
-                    "endl": false
+                    "target": {
+                        "line": 11,
+                        "id": "y"
+                    }
                 },
                 {
-                    "line": 6,
+                    "line": 12,
+                    "stmt": "print",
+                    "exp": {
+                        "line": 12,
+                        "exp": "id",
+                        "id": "y"
+                    },
+                    "endl": true
+                },
+                {
+                    "line": 13,
                     "stmt": "return",
                     "exp": {
-                        "line": 6,
+                        "line": 13,
                         "exp": "num",
                         "value": "0"
                     }
