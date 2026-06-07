@@ -1,4 +1,4 @@
-import ast.Declaration;
+import arm.ArmGen;
 import ast.ScopeList;
 import ast.Type;
 import llvm.CFG;
@@ -15,7 +15,6 @@ import java.util.HashMap;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
 import java.util.Map;
 import javax.json.*;
 import javax.json.stream.JsonGenerator;
@@ -80,7 +79,7 @@ public class MiniCompiler
 
          program.check(symbolTable, structTable);
 
-         CFGArgs arg = new CFGArgs(useReg, sscp, uce); //args is taken
+         CFGArgs arg = new CFGArgs(llvm, useReg, sscp, uce); //args is taken
 
          //Begin on creating a CFG and LLVM instructions
          //It should then print it to a new file
@@ -93,13 +92,17 @@ public class MiniCompiler
 
          CFG prog = new CFG(program, symbolTable, structTable, arg);
          prog.printOutput("CFGOutput.ll");
+
+         if (!llvm)
+            new ArmGen().gen(prog, "CFGOutput.s");
       }
    }
 
    private static String _inputFile = null;
-   private static Boolean useReg = false;
+   private static Boolean useReg = true;
    private static Boolean sscp = false;
    private static Boolean uce = false;
+   private static Boolean llvm = false;
 
    private static void parseParameters(String [] args)
    {
@@ -109,6 +112,8 @@ public class MiniCompiler
             useReg = false;
          else if (args[i].equals("-register"))
             useReg = true;
+         else if (args[i].equals("-llvm"))
+            llvm = true;
          else if (args[i].equals("-sscp"))
             sscp = true;
          else if (args[i].equals("-uce"))

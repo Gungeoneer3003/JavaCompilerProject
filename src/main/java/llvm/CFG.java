@@ -24,6 +24,7 @@ import llvm.type.StructType;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -219,6 +220,10 @@ public class CFG {
         }
     }
 
+    public boolean usesRegisters() {
+        return this.useReg;
+    }
+
     private void printFunction(PrintWriter writer, Function f) {
         //Write the function header
         writer.print("define ");
@@ -286,5 +291,22 @@ public class CFG {
         writer.println("declare void @printInt(i64)");
         writer.println("declare void @printlnInt(i64)");
         writer.println("declare i64 @readInt()");
+    }
+
+    //For M5
+    public List<Instruction> getGlobalInstructions() {
+        return Collections.unmodifiableList(this.globalI);
+    }
+
+    public List<Function> getFunctions() {
+        return Collections.unmodifiableList(this.funcOrder);
+    }
+
+    public BBlock getFunctionEntry(Function function) {
+        return this.funcMap.get(function.naming());
+    }
+
+    public List<BBlock> getFunctionBlocks(Function function) {
+        return Collections.unmodifiableList(collectBlocks(getFunctionEntry(function)));
     }
 }
