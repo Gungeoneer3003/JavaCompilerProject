@@ -8,7 +8,7 @@ import llvm.instruction.Instruction;
 import java.io.IOException;
 import java.io.PrintWriter;
 
-//The goal of this class is to generate ARM assembly from the in-memory CFG.
+//The goal of this class is to generate ARM assembly from the in-memory CFG
 public class ArmGen {
     private final TypeLayout typeLayout = new TypeLayout();
 
@@ -42,8 +42,20 @@ public class ArmGen {
         //Global variable declarations become .comm storage, so type declarations do not emit ARM
         for (Instruction instruction : cfg.getGlobalInstructions()) {
             if (instruction instanceof GlobalDeclInstruction global) {
-                writer.println("\t.comm\t" + global.var.name + "," + typeLayout.sizeOf(global.var.t) + ",8");
+                writer.println("\t.comm\t" + globalName(global) + "," + globalSize(global) + "," + globalAlignment(global));
             }
         }
+    }
+
+    private String globalName(GlobalDeclInstruction global) {
+        return global.var.name.startsWith("@") ? global.var.name.substring(1) : global.var.name;
+    }
+
+    private int globalSize(GlobalDeclInstruction global) {
+        return typeLayout.sizeOf(global.var.t);
+    }
+
+    private int globalAlignment(GlobalDeclInstruction global) {
+        return Math.max(global.alignment, 8);
     }
 }

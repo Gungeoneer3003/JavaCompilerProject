@@ -27,6 +27,11 @@ import java.util.List;
 
 
 public class ArmFuncGen {
+    private static final int ARG_REG_COUNT = 8;
+    private static final String RETURN_REG = "x0";
+    private static final String LEFT_TMP = "x9";
+    private static final String RIGHT_TMP = "x10";
+
     private final PrintWriter writer;
     private final CFG cfg;
     private final Function function;
@@ -64,6 +69,7 @@ public class ArmFuncGen {
             genBlock(block);
         }
 
+        genEpilogue();
         writer.println("\t.size " + function.naming() + ", .-" + function.naming());
     }
 
@@ -102,18 +108,18 @@ public class ArmFuncGen {
             case callInstruction call -> genCall(call);
             case ArmCopyInstr copy -> genCopy(copy);
             case CondBrInstruction branch -> {
-                //Non-zero is true, but we need an operand for that, so let's do a comparison with x9
-                loadOperand(branch.cond, "x9");
-                writer.println("\tcmp x9, #0");
+                //Non-zero is true, so compare the condition scratch reg with zero
+                loadOperand(branch.cond, LEFT_TMP);
+                writer.println("\tcmp " + LEFT_TMP + ", #0");
                 writer.println("\tb.ne ." + branch.iftrue.naming());
                 writer.println("\tb ." + branch.iffalse.naming());
             }
             case brInstruction branch -> writer.println("\tb ." + branch.dest.naming());
             case RetInstruction ret -> {
-                loadOperand(ret.val, "x0"); //Need to put the return in x0
-                genEpilogue();
+                loadOperand(ret.val, RETURN_REG); //Need to put the return in x0
+                writer.println("\tb " + epilogueLabel());
             }
-            case VoidRetInstruction ignored -> genEpilogue();
+            case VoidRetInstruction ignored -> writer.println("\tb " + epilogueLabel());
             default -> writer.println("\t// unsupported ARM lowering for " + instruction.getClass().getSimpleName());
         }
     }
@@ -121,99 +127,109 @@ public class ArmFuncGen {
     private void genParameterStores() {
         List<ast.Declaration> params = function.gatherParams();
 
-        //Store the first 8 args in the virt reg slots
-        for (int i = 0; i < params.size() && i < 8; i++)
-            storeFrame("x" + i, frameLayout.stackOffset("%" + params.get(i).naming()));
+        //Store ABI arg regs into virtual register stack slots
+        for (int i = 0; i < params.size() && i < ARG_REG_COUNT; i++)
+            storeFrame(argReg(i), frameLayout.stackOffset("%" + params.get(i).naming()));
 
 
         //Unsupported for now: parameters after the first 8 arrive from the caller stack
-        if (params.size() > 8)
-            writer.println("\t//TODO: load parameters beyond x7 from the caller stack area");
+        if (params.size() > ARG_REG_COUNT)
+            throw new IllegalStateException("ARM backend only supports up to 8 parameters for now");
     }
 
     private void genBinary(BinaryInstruction binary) {
-        //Let's use x9 and x10 for left and right
-        loadOperand(binary.left, "x9");
-        loadOperand(binary.right, "x10");
+        //Use fixed scratch regs instead of doing register allocation
+        loadOperand(binary.left, LEFT_TMP);
+        loadOperand(binary.right, RIGHT_TMP);
 
         if (binary.op.isComp()) {
-            writer.println("\tcmp x9, x10");
-            writer.println("\tcset x9, " + condition(binary.op));
+            writer.println("\tcmp " + LEFT_TMP + ", " + RIGHT_TMP);
+            writer.println("\tcset " + LEFT_TMP + ", " + condition(binary.op));
         }
         else {
             //Arithmetic/boolean integer operations map directly to ARM ops
             switch (binary.op) {
-                case ADD -> writer.println("\tadd x9, x9, x10");
-                case SUB -> writer.println("\tsub x9, x9, x10");
-                case MUL -> writer.println("\tmul x9, x9, x10");
-                case SDIV -> writer.println("\tsdiv x9, x9, x10");
-                case AND -> writer.println("\tand x9, x9, x10");
-                case OR -> writer.println("\torr x9, x9, x10");
-                case XOR -> writer.println("\teor x9, x9, x10");
+                case ADD -> writer.println("\tadd " + LEFT_TMP + ", " + LEFT_TMP + ", " + RIGHT_TMP);
+                case SUB -> writer.println("\tsub " + LEFT_TMP + ", " + LEFT_TMP + ", " + RIGHT_TMP);
+                case MUL -> writer.println("\tmul " + LEFT_TMP + ", " + LEFT_TMP + ", " + RIGHT_TMP);
+                case SDIV -> writer.println("\tsdiv " + LEFT_TMP + ", " + LEFT_TMP + ", " + RIGHT_TMP);
+                case AND -> writer.println("\tand " + LEFT_TMP + ", " + LEFT_TMP + ", " + RIGHT_TMP);
+                case OR -> writer.println("\torr " + LEFT_TMP + ", " + LEFT_TMP + ", " + RIGHT_TMP);
+                case XOR -> writer.println("\teor " + LEFT_TMP + ", " + LEFT_TMP + ", " + RIGHT_TMP);
                 default -> throw new IllegalStateException("unexpected comparison op");
             }
         }
 
-        storeRegister("x9", binary.res);
+        storeRegister(LEFT_TMP, binary.res);
     }
 
     private void genLoad(loadInstruction load) {
-        loadAddress(load.op, "x9");
-        writer.println("\tldr x10, [x9]");
-        storeRegister("x10", load.res);
+        loadAddress(load.op, LEFT_TMP);
+        loadMemory(RIGHT_TMP, LEFT_TMP, typeLayout.sizeOf(load.t.getBase()));
+        storeRegister(RIGHT_TMP, load.res);
     }
 
     private void genStore(storeInstruction store) {
-        loadOperand(store.left, "x10");
-        loadAddress(store.right, "x9");
-        writer.println("\tstr x10, [x9]");
+        loadOperand(store.left, RIGHT_TMP);
+        loadAddress(store.right, LEFT_TMP);
+        storeMemory(RIGHT_TMP, LEFT_TMP, typeLayout.sizeOf(store.leftType));
     }
 
     private void genGep(gepInstruction gep) {
-        loadOperand(gep.value, "x9");
+        loadOperand(gep.value, LEFT_TMP);
 
         int offset = typeLayout.fieldOffset(gep.st, gep.index);
         if (offset != 0) {
-            writer.println("\tadd x9, x9, #" + offset);
+            writer.println("\tadd " + LEFT_TMP + ", " + LEFT_TMP + ", #" + offset);
         }
 
-        storeRegister("x9", gep.res);
+        storeRegister(LEFT_TMP, gep.res);
     }
 
     private void genTernary(TernaryInstruction ternary) {
-        loadOperand(ternary.val, "x9");
-        storeRegister("x9", ternary.res);
+        loadOperand(ternary.val, LEFT_TMP);
+        storeRegister(LEFT_TMP, ternary.res);
     }
 
     private void genCopy(ArmCopyInstr copy) {
-        //Copies become a load into x9 and a spill to the target
-        loadOperand(copy.value, "x9");
-        storeRegister("x9", copy.res);
+        //Copies become a scratch load and a spill to the target
+        loadOperand(copy.value, LEFT_TMP);
+        storeRegister(LEFT_TMP, copy.res);
     }
 
     private void genCall(callInstruction call) {
-        for (int i = 0; i < call.args.size() && i < 8; i++)
-            loadOperand(call.args.get(i), "x" + i);
+        for (int i = 0; i < call.args.size() && i < ARG_REG_COUNT; i++)
+            loadOperand(call.args.get(i), argReg(i));
 
         //Unsupported for now: arguments after the first 8 must be passed on the caller stack
-        if (call.args.size() > 8)
-            writer.println("\t//TODO: pass arguments beyond x7 on the caller stack");
+        if (call.args.size() > ARG_REG_COUNT)
+            throw new IllegalStateException("ARM backend only supports up to 8 call arguments for now");
 
         //Branch-with-link calls the function and saves the return address in x30
         writer.println("\tbl " + call.functionName);
 
         //Non-void calls
         if (call.res != null)
-            storeRegister("x0", call.res);
+            storeRegister(RETURN_REG, call.res);
     }
 
     private void genEpilogue() {
         //Undo the frame alloc, then restore the call frame + ret, then return
+        writer.println(epilogueLabel() + ":");
+
         if (frameLayout.frameSize() > 0)
             writer.println("\tadd sp, sp, #" + frameLayout.frameSize());
 
         writer.println("\tldp x29, x30, [sp], #16");
         writer.println("\tret");
+    }
+
+    private String epilogueLabel() {
+        return "." + function.naming() + "_return";
+    }
+
+    private String argReg(int index) {
+        return "x" + index;
     }
 
     //Need to get a flat list of the instr for a func for scanning
@@ -228,6 +244,14 @@ public class ArmFuncGen {
 
     private void loadOperand(Operand op, String target) {
         if (op instanceof RegisterOperand register) {
+            Operand resolved = register.resolve();
+
+            //Optimizations can replace one register with another operand
+            if (resolved != register) {
+                loadOperand(resolved, target);
+                return;
+            }
+
             loadRegister(register, target);
         }
         else if (op instanceof LiteralOperand literal) {
@@ -261,6 +285,14 @@ public class ArmFuncGen {
 
     //Load the address as opposed to the value
     private void loadAddress(RegisterOperand register, String target) {
+        Operand resolved = register.resolve();
+
+        //Address operands can also be replaced by optimizations
+        if (resolved instanceof RegisterOperand resolvedRegister && resolvedRegister != register) {
+            loadAddress(resolvedRegister, target);
+            return;
+        }
+
         if (register.name.startsWith("@")) {
             loadGlobalAddress(register.name, target);
             return;
@@ -305,6 +337,26 @@ public class ArmFuncGen {
             writer.println("\tsub " + target + ", x29, #" + (-offset));
         else
             writer.println("\tadd " + target + ", x29, #" + offset);
+    }
+
+    private void loadMemory(String target, String address, int bytes) {
+        //Loads use x registers because Mini values currently live in 8 byte slots
+        switch (bytes) {
+            case 1 -> writer.println("\tldrb " + target.replace("x", "w") + ", [" + address + "]");
+            case 4 -> writer.println("\tldr " + target.replace("x", "w") + ", [" + address + "]");
+            case 8 -> writer.println("\tldr " + target + ", [" + address + "]");
+            default -> throw new IllegalStateException("unsupported load size " + bytes);
+        }
+    }
+
+    private void storeMemory(String source, String address, int bytes) {
+        //Stores match the size selected by TypeLayout
+        switch (bytes) {
+            case 1 -> writer.println("\tstrb " + source.replace("x", "w") + ", [" + address + "]");
+            case 4 -> writer.println("\tstr " + source.replace("x", "w") + ", [" + address + "]");
+            case 8 -> writer.println("\tstr " + source + ", [" + address + "]");
+            default -> throw new IllegalStateException("unsupported store size " + bytes);
+        }
     }
 
     //Translate the condition based on what the bop tag is
