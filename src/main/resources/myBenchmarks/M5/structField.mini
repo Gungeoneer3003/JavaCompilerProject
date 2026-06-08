@@ -1,0 +1,16 @@
+struct pair {
+    int left;
+    int right;
+};
+
+fun main() int {
+    struct pair p;
+
+    p = new pair;
+    p.left = 3;
+    p.right = 4;
+    print p.left + p.right endl;
+    delete p;
+
+    return 0;
+}

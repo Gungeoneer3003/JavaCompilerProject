@@ -1,0 +1,10 @@
+fun main() int {
+    int x;
+    int y;
+
+    x = 17;
+    y = x + 5;
+    print y endl;
+
+    return 0;
+}

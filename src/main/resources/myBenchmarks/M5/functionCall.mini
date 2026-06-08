@@ -1,0 +1,8 @@
+fun addTwo(int x) int {
+    return x + 2;
+}
+
+fun main() int {
+    print addTwo(40) endl;
+    return 0;
+}

@@ -1,0 +1,10 @@
+fun main() int {
+    int x;
+    int y;
+
+    x = 6 * 7;
+    y = (x / 3) + (10 - 4);
+    print y endl;
+
+    return 0;
+}
