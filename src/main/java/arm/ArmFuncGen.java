@@ -23,27 +23,36 @@ import llvm.operand.RegisterOperand;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 
 public class ArmFuncGen {
     private static final int ARG_REG_COUNT = 8;
     private static final String RETURN_REG = "x0";
-    private static final String LEFT_TMP = "x9";
-    private static final String RIGHT_TMP = "x10";
+    private static final String LEFT_TMP = "x16";
+    private static final String RIGHT_TMP = "x17";
 
     private final PrintWriter writer;
     private final CFG cfg;
     private final Function function;
     private final TypeLayout typeLayout;
     private final FrameLayout frameLayout;
+    private final boolean allocateRegisters;
+    private RegMap allocation = new RegMap();
+    private List<String> savedCalleeRegs = List.of();
 
     public ArmFuncGen(PrintWriter writer, CFG cfg, Function function, TypeLayout typeLayout) {
+        this(writer, cfg, function, typeLayout, true);
+    }
+
+    public ArmFuncGen(PrintWriter writer, CFG cfg, Function function, TypeLayout typeLayout, boolean allocateRegisters) {
         this.writer = writer;
         this.cfg = cfg;
         this.function = function;
         this.typeLayout = typeLayout;
         this.frameLayout = new FrameLayout(typeLayout);
+        this.allocateRegisters = allocateRegisters;
     }
 
     //Generate a function by collecting the blocks, adding the necessary bits, and then lowering to arm
@@ -53,8 +62,11 @@ public class ArmFuncGen {
         List<BBlock> blocks = cfg.getFunctionBlocks(function);
         //Lower phi nodes before planning stack slots
         LeaveSSA.run(blocks);
-        frameLayout.addParameters(function.gatherParams());
-        frameLayout.scan(allInstructions(blocks));
+        if (allocateRegisters)
+            allocation = new RegAlloc().allocate(blocks, function.gatherParams());
+        savedCalleeRegs = savedCalleeRegs();
+        frameLayout.addParameters(function.gatherParams(), allocation);
+        frameLayout.scan(allInstructions(blocks), allocation);
 
         writer.println("\t.align 2");
         writer.println("\t.global " + function.naming());
@@ -76,6 +88,7 @@ public class ArmFuncGen {
     //Need to take care of the stack pointer, so do that at the beginning of the fun
     private void genPrologue() {
         writer.println("\tstp x29, x30, [sp, #-16]!");
+        saveCalleeRegs();
         writer.println("\tmov x29, sp");
 
         if (frameLayout.frameSize() > 0) {
@@ -128,8 +141,15 @@ public class ArmFuncGen {
         List<ast.Declaration> params = function.gatherParams();
 
         //Store ABI arg regs into virtual register stack slots
-        for (int i = 0; i < params.size() && i < ARG_REG_COUNT; i++)
-            storeFrame(argReg(i), frameLayout.stackOffset("%" + params.get(i).naming()));
+        for (int i = 0; i < params.size() && i < ARG_REG_COUNT; i++) {
+            String paramName = "%" + params.get(i).naming();
+            String physical = allocation.physical(paramName);
+
+            if (physical != null)
+                moveRegister(physical, argReg(i));
+            else
+                storeFrame(argReg(i), frameLayout.stackOffset(paramName));
+        }
 
 
         //Unsupported for now: parameters after the first 8 arrive from the caller stack
@@ -220,8 +240,19 @@ public class ArmFuncGen {
         if (frameLayout.frameSize() > 0)
             writer.println("\tadd sp, sp, #" + frameLayout.frameSize());
 
+        restoreCalleeRegs();
         writer.println("\tldp x29, x30, [sp], #16");
         writer.println("\tret");
+    }
+
+    private void saveCalleeRegs() {
+        for (int i = 0; i < savedCalleeRegs.size(); i += 2)
+            writer.println("\tstp " + savedCalleeRegs.get(i) + ", " + savedCalleeRegs.get(i + 1) + ", [sp, #-16]!");
+    }
+
+    private void restoreCalleeRegs() {
+        for (int i = savedCalleeRegs.size() - 2; i >= 0; i -= 2)
+            writer.println("\tldp " + savedCalleeRegs.get(i) + ", " + savedCalleeRegs.get(i + 1) + ", [sp], #16");
     }
 
     private String epilogueLabel() {
@@ -242,6 +273,39 @@ public class ArmFuncGen {
         return instructions;
     }
 
+    private List<String> savedCalleeRegs() {
+        List<String> regs = allocation.assignments().values().stream()
+                .filter(this::isCalleeSaved)
+                .distinct()
+                .sorted(Comparator.comparingInt(this::registerNumber))
+                .collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+
+        if (regs.size() % 2 != 0)
+            regs.add(extraCalleeReg(regs));
+
+        return regs;
+    }
+
+    private boolean isCalleeSaved(String reg) {
+        int number = registerNumber(reg);
+        return number >= 19 && number <= 28;
+    }
+
+    private int registerNumber(String reg) {
+        return Integer.parseInt(reg.substring(1));
+    }
+
+    private String extraCalleeReg(List<String> regs) {
+        for (int i = 19; i <= 28; i++) {
+            String reg = "x" + i;
+
+            if (!regs.contains(reg))
+                return reg;
+        }
+
+        return "x28";
+    }
+
     private void loadOperand(Operand op, String target) {
         if (op instanceof RegisterOperand register) {
             Operand resolved = register.resolve();
@@ -255,7 +319,7 @@ public class ArmFuncGen {
             loadRegister(register, target);
         }
         else if (op instanceof LiteralOperand literal) {
-            writer.println("\tmov " + target + ", #" + literal.value);
+            loadImmediate(target, literal.value);
         }
         else if (op instanceof NullOperand) {
             writer.println("\tmov " + target + ", #0");
@@ -265,11 +329,31 @@ public class ArmFuncGen {
         }
     }
 
+    private void loadImmediate(String target, long value) {
+        if (value == 0) {
+            writer.println("\tmov " + target + ", #0");
+            return;
+        }
+
+        writer.println("\tmovz " + target + ", #" + (value & 0xffff));
+        for (int shift = 16; shift < 64; shift += 16) {
+            long chunk = (value >>> shift) & 0xffff;
+            if (chunk != 0)
+                writer.println("\tmovk " + target + ", #" + chunk + ", lsl #" + shift);
+        }
+    }
+
     private void loadRegister(RegisterOperand register, String target) {
         //Is the target global?
         if (register.name.startsWith("@")) {
             loadGlobalAddress(register.name, target);
             writer.println("\tldr " + target + ", [" + target + "]");
+            return;
+        }
+
+        String physical = allocation.physical(register);
+        if (physical != null) {
+            moveRegister(target, physical);
             return;
         }
 
@@ -298,6 +382,12 @@ public class ArmFuncGen {
             return;
         }
 
+        String physical = allocation.physical(register);
+        if (physical != null) {
+            moveRegister(target, physical);
+            return;
+        }
+
         if (!frameLayout.hasStackSlot(register))
             throw new IllegalStateException("missing stack slot for " + register.name);
 
@@ -310,10 +400,21 @@ public class ArmFuncGen {
     }
 
     private void storeRegister(String source, RegisterOperand target) {
+        String physical = allocation.physical(target);
+        if (physical != null) {
+            moveRegister(physical, source);
+            return;
+        }
+
         if (!frameLayout.hasStackSlot(target))
             throw new IllegalStateException("missing stack slot for " + target.name);
 
         storeFrame(source, frameLayout.stackOffset(target));
+    }
+
+    private void moveRegister(String target, String source) {
+        if (!target.equals(source))
+            writer.println("\tmov " + target + ", " + source);
     }
 
     //ARM64 needs to materialize the address first through adrp for globals
@@ -324,12 +425,14 @@ public class ArmFuncGen {
     }
 
     private void loadFrame(String target, int offset) {
-        writer.println("\tldur " + target + ", [x29, #" + offset + "]");
+        loadFrameAddress(target, offset);
+        writer.println("\tldr " + target + ", [" + target + "]");
     }
 
-    //STUR is the signed-offset store counterpart to LDUR
     private void storeFrame(String source, int offset) {
-        writer.println("\tstur " + source + ", [x29, #" + offset + "]");
+        String addressTmp = source.equals(RIGHT_TMP) ? LEFT_TMP : RIGHT_TMP;
+        loadFrameAddress(addressTmp, offset);
+        writer.println("\tstr " + source + ", [" + addressTmp + "]");
     }
 
     private void loadFrameAddress(String target, int offset) {

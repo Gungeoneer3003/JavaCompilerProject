@@ -12,7 +12,7 @@ extends AbstractOperand {
 
     public RegisterOperand() {
         //Make a fresh temporary by default
-        this.name = "%u" + regNum;
+        this.name = "%r" + regNum;
         regNum++;
 
     }

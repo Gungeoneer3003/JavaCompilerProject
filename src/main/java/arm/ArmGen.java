@@ -11,6 +11,15 @@ import java.io.PrintWriter;
 //The goal of this class is to generate ARM assembly from the in-memory CFG
 public class ArmGen {
     private final TypeLayout typeLayout = new TypeLayout();
+    private final boolean allocateRegisters;
+
+    public ArmGen() {
+        this(true);
+    }
+
+    public ArmGen(boolean allocateRegisters) {
+        this.allocateRegisters = allocateRegisters;
+    }
 
     //The compiler builds the CFG first, then this backend translates that CFG to ARM
     public void gen(CFG cfg, String filename) {
@@ -24,7 +33,7 @@ public class ArmGen {
 
             //Go through each function and generate the arm translation
             for (Function function : cfg.getFunctions()) {
-                new ArmFuncGen(writer, cfg, function, typeLayout).gen();
+                new ArmFuncGen(writer, cfg, function, typeLayout, allocateRegisters).gen();
                 writer.println();
             }
         }

@@ -29,17 +29,21 @@ public class FrameLayout {
 
     //Inspect each instr and allocate stack space for every res that might need storage
     public void scan(List<Instruction> instructions) {
+        scan(instructions, new RegMap());
+    }
+
+    public void scan(List<Instruction> instructions, RegMap allocation) {
         for (Instruction instruction : instructions) {
             switch (instruction) {
-                case AllocaInstruction alloca -> allocate(alloca.res, typeLayout.sizeOf(alloca.t), true);
-                case BinaryInstruction binary -> allocate(binary.res, 8, false);
-                case loadInstruction load -> allocate(load.res, 8, false);
-                case gepInstruction gep -> allocate(gep.res, 8, false);
-                case TernaryInstruction ternary -> allocate(ternary.res, 8, false);
+                case AllocaInstruction alloca -> allocate(alloca.res, typeLayout.sizeOf(alloca.t), true, allocation);
+                case BinaryInstruction binary -> allocate(binary.res, 8, false, allocation);
+                case loadInstruction load -> allocate(load.res, 8, false, allocation);
+                case gepInstruction gep -> allocate(gep.res, 8, false, allocation);
+                case TernaryInstruction ternary -> allocate(ternary.res, 8, false, allocation);
                 //Phi should normally be gone after out-of-SSA
-                case PhiInstruction phi -> allocate(phi.res, 8, false);
-                case callInstruction call when call.res != null -> allocate(call.res, 8, false);
-                case ArmCopyInstr copy -> allocate(copy.res, 8, false);
+                case PhiInstruction phi -> allocate(phi.res, 8, false, allocation);
+                case callInstruction call when call.res != null -> allocate(call.res, 8, false, allocation);
+                case ArmCopyInstr copy -> allocate(copy.res, 8, false, allocation);
                 default -> {
                     //Not an instr that needs allocation
                 }
@@ -53,8 +57,15 @@ public class FrameLayout {
 
     //These are a whole lot of small methods that should be helpful for the scanning and allocation
     public void addParameters(List<Declaration> params) {
+        addParameters(params, new RegMap());
+    }
+
+    public void addParameters(List<Declaration> params, RegMap allocation) {
         for (Declaration param : params) {
-            allocateName("%" + param.naming(), 8, false);
+            String name = "%" + param.naming();
+
+            if (allocation.physical(name) == null)
+                allocateName(name, 8, false);
         }
     }
 
@@ -80,7 +91,14 @@ public class FrameLayout {
 
     //There's some instr that doesn't have a res, so check that first
     private void allocate(RegisterOperand reg, int bytes, boolean addressSlot) {
+        allocate(reg, bytes, addressSlot, new RegMap());
+    }
+
+    private void allocate(RegisterOperand reg, int bytes, boolean addressSlot, RegMap allocation) {
         if (reg == null)
+            return;
+
+        if (!addressSlot && allocation.physical(reg) != null)
             return;
 
         allocateName(reg.name, bytes, addressSlot);

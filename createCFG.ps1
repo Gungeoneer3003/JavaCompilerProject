@@ -1,7 +1,6 @@
 param(
     # Path to the .mini file you want to test.
-    [Parameter(Mandatory = $true)]
-    [string] $MiniFile,
+    [string] $MiniFile = '',
 
     # Choose which backend to use: stack or register.
     [ValidateSet('stack', 'register')]
@@ -18,6 +17,23 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+
+function Resolve-AbsoluteTestPath {
+    param(
+        [string] $PathValue,
+        [string] $Prompt
+    )
+
+    if ([string]::IsNullOrWhiteSpace($PathValue)) {
+        $PathValue = Read-Host $Prompt
+    }
+
+    if (-not [System.IO.Path]::IsPathRooted($PathValue)) {
+        throw 'Please provide an absolute path'
+    }
+
+    return (Resolve-Path -LiteralPath $PathValue).Path
+}
 
 function Read-YesNo {
     param([string] $Prompt)
@@ -42,6 +58,7 @@ if (-not $PSBoundParameters.ContainsKey('UCE')) {
 }
 
 $root = (Resolve-Path $PSScriptRoot).Path
+$miniPath = Resolve-AbsoluteTestPath $MiniFile 'Absolute path to the .mini test file'
 $classes = Join-Path $root 'target\classes'
 $runtime = Join-Path $root 'src\main\resources\mini_runtime.c'
 $llvmOutput = Join-Path $root 'CFGOutput.ll'
@@ -60,10 +77,12 @@ New-Item -ItemType Directory -Force -Path (Join-Path $root 'target') | Out-Null
 
 $sources = Get-ChildItem (Join-Path $root 'src\main\java') -Recurse -Filter '*.java' |
     Select-Object -ExpandProperty FullName
-$null = javac -cp $classpath -d $classes $sources
+$null = javac --enable-preview --release 21 -cp $classpath -d $classes $sources
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-$compilerArgs = @('-cp', $classpath, 'MiniCompiler', $backendFlag) + $optimizationFlags + @($MiniFile)
+Write-Host "Using test file: $miniPath"
+
+$compilerArgs = @('--enable-preview', '-cp', $classpath, 'MiniCompiler', $backendFlag) + $optimizationFlags + @($miniPath)
 $null = & java @compilerArgs
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 

@@ -94,7 +94,7 @@ public class MiniCompiler
          prog.printOutput("CFGOutput.ll");
 
          if (!llvm)
-            new ArmGen().gen(prog, "CFGOutput.s");
+            new ArmGen(regalloc).gen(prog, "CFGOutput.s");
       }
    }
 
@@ -103,6 +103,7 @@ public class MiniCompiler
    private static Boolean sscp = false;
    private static Boolean uce = false;
    private static Boolean llvm = false;
+   private static Boolean regalloc = true;
 
    private static void parseParameters(String [] args)
    {
@@ -114,6 +115,8 @@ public class MiniCompiler
             useReg = true;
          else if (args[i].equals("-llvm"))
             llvm = true;
+         else if (args[i].equals("-no-regalloc"))
+            regalloc = false;
          else if (args[i].equals("-sscp"))
             sscp = true;
          else if (args[i].equals("-uce"))
